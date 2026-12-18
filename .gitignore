@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+.venv_old/
+venv/
+__pycache__/
+*.py[cod]
+*.sqlite3*
+media/
+node_modules/
+dist/
+*.log
+.vscode/
+.agents/
+.codex/
+skills-lock.json
