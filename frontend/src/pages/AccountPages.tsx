@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { authFetch } from '../lib/authFetch'
 
 const api = 'http://127.0.0.1:8000/api/v1/'
 const field = 'block mt-3 w-full rounded-lg border p-3'
@@ -59,9 +60,7 @@ export function ResumePage() {
 
     useEffect(() => {
         if (!token) return
-        fetch(api + 'resumes/', {
-            headers: { Authorization: `Bearer ${token}` },
-        })
+        authFetch(api + 'resumes/')
             .then(async res => {
                 if (!res.ok) throw new Error('Resume list load nahi hui. Dobara login karo.')
                 setResumes(await res.json())
@@ -81,9 +80,8 @@ export function ResumePage() {
         setBusy(true)
         setMessage('Resume upload aur AI analysis chal raha hai…')
         try {
-            const res = await fetch(api + 'resumes/', {
+            const res = await authFetch(api + 'resumes/', {
                 method: 'POST',
-                headers: { Authorization: `Bearer ${token}` },
                 body: form,
             })
             const data = await res.json()

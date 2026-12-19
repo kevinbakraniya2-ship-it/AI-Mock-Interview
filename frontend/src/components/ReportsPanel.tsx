@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authFetch } from '../lib/authFetch'
 
 type Report = {
     id: number
@@ -23,7 +24,7 @@ export default function ReportsPanel({ summaryOnly = false }: {
     useEffect(() => {
         if (!token) return
 
-        fetch(api, { headers: { Authorization: `Bearer ${token}` } })
+        authFetch(api)
             .then(async response => {
                 if (!response.ok) throw new Error(
                     response.status === 401 ? 'Login dobara karo.' : 'Reports load nahi hui.'
@@ -38,9 +39,7 @@ export default function ReportsPanel({ summaryOnly = false }: {
     async function download(id: number) {
         try {
             setMessage('PDF prepare ho rahi hai…')
-            const response = await fetch(`${api}${id}/pdf/`, {
-                headers: { Authorization: `Bearer ${token}` },
-            })
+            const response = await authFetch(`${api}${id}/pdf/`)
             if (!response.ok) throw new Error('PDF download fail hua.')
 
             const url = URL.createObjectURL(await response.blob())
