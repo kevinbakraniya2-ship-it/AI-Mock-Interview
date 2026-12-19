@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { authFetch } from '../lib/authFetch'
 
 type Question = { id: number; order: number; prompt: string }
 type Session = { id: number; questions: Question[] }
@@ -26,14 +27,11 @@ export default function VoicePractice() {
     const [questionIndex, setQuestionIndex] = useState(0)
     const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
 
-    const token = localStorage.getItem('access') || ''
     const selectedSession = sessions.find(s => String(s.id) === sessionId)
     const currentQuestion = selectedSession?.questions[questionIndex]
 
     useEffect(() => {
-        fetch('http://127.0.0.1:8000/api/v1/interviews/', {
-            headers: { Authorization: `Bearer ${localStorage.getItem('access') || ''}` },
-        })
+        authFetch('http://127.0.0.1:8000/api/v1/interviews/')
             .then(async response => {
                 if (!response.ok) throw new Error('Login expired. Log in again.')
                 const data: Session[] = await response.json()
@@ -71,9 +69,8 @@ export default function VoicePractice() {
                 form.append('audio', new Blob(chunks.current, { type: mime }), 'answer.webm')
 
                 try {
-                    const response = await fetch('http://127.0.0.1:8000/api/v1/interviews/transcribe/', {
+                    const response = await authFetch('http://127.0.0.1:8000/api/v1/interviews/transcribe/', {
                         method: 'POST',
-                        headers: { Authorization: `Bearer ${token}` },
                         body: form,
                     })
                     const data = await response.json()
@@ -103,12 +100,11 @@ export default function VoicePractice() {
 
         setMessage('Answer evaluate ho raha hai…')
         try {
-            const response = await fetch(
+            const response = await authFetch(
                 `http://127.0.0.1:8000/api/v1/interviews/${sessionId}/answers/`,
                 {
                     method: 'POST',
                     headers: {
-                        Authorization: `Bearer ${token}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({

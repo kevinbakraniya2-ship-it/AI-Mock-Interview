@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { authFetch } from '../lib/authFetch'
 
 const api = 'http://127.0.0.1:8000/api/v1/'
 const field = 'block mt-3 w-full rounded-lg border p-3'
@@ -51,20 +52,15 @@ export function RegisterPage() {
 type Resume = { id: number; original_name: string; status: string }
 
 export function ResumePage() {
+    const token = localStorage.getItem('access')
     const [file, setFile] = useState<File | null>(null)
     const [resumes, setResumes] = useState<Resume[]>([])
-    const [message, setMessage] = useState('')
+    const [message, setMessage] = useState(token ? '' : 'Login karo.')
     const [busy, setBusy] = useState(false)
-    const token = localStorage.getItem('access')
 
     useEffect(() => {
-        if (!token) {
-            setMessage('Login karo.')
-            return
-        }
-        fetch(api + 'resumes/', {
-            headers: { Authorization: `Bearer ${token}` },
-        })
+        if (!token) return
+        authFetch(api + 'resumes/')
             .then(async res => {
                 if (!res.ok) throw new Error('Resume list load nahi hui. Dobara login karo.')
                 setResumes(await res.json())
@@ -84,9 +80,8 @@ export function ResumePage() {
         setBusy(true)
         setMessage('Resume upload aur AI analysis chal raha hai…')
         try {
-            const res = await fetch(api + 'resumes/', {
+            const res = await authFetch(api + 'resumes/', {
                 method: 'POST',
-                headers: { Authorization: `Bearer ${token}` },
                 body: form,
             })
             const data = await res.json()

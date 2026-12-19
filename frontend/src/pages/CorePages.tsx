@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import CameraPractice from '../components/CameraPractice'
 import VoicePractice from '../components/VoicePractice'
 import ReportsPanel from '../components/ReportsPanel'
+import { authFetch } from '../lib/authFetch'
 
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
     return (
@@ -41,6 +42,7 @@ export function LoginPage() {
             const data = await response.json()
             if (!response.ok) throw new Error(data.detail || 'Login failed')
             localStorage.setItem('access', data.access)
+            if (data.refresh) localStorage.setItem('refresh', data.refresh)
             navigate('/interview/setup')
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Login failed')
@@ -93,17 +95,16 @@ export function InterviewSetupPage() {
     const [resumeId, setResumeId] = useState('')
     const [role, setRole] = useState('Frontend Developer')
     const [loading, setLoading] = useState(false)
-    const [message, setMessage] = useState('Loading your resumes…')
+    const [message, setMessage] = useState(() =>
+        localStorage.getItem('access')
+            ? 'Loading your resumes…'
+            : 'Login required. Please log in again.'
+    )
 
     useEffect(() => {
         const token = localStorage.getItem('access')
-        if (!token) {
-            setMessage('Login required. Please log in again.')
-            return
-        }
-        fetch('http://127.0.0.1:8000/api/v1/resumes/', {
-            headers: { Authorization: `Bearer ${token}` },
-        })
+        if (!token) return
+        authFetch('http://127.0.0.1:8000/api/v1/resumes/')
             .then(async response => {
                 const data = await response.json()
                 if (!response.ok) throw new Error(response.status === 401
@@ -130,10 +131,9 @@ export function InterviewSetupPage() {
         setLoading(true)
         setMessage('Generating questions with Qwen… This can take a little while.')
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/v1/interviews/', {
+            const response = await authFetch('http://127.0.0.1:8000/api/v1/interviews/', {
                 method: 'POST',
                 headers: {
-                    Authorization: `Bearer ${token}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({

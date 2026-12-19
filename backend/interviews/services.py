@@ -46,7 +46,14 @@ def get_whisper_model():
 
 def transcribe_audio(audio_path):
     segments, info = get_whisper_model().transcribe(
-        audio_path, language="en", vad_filter=True
+        audio_path,
+        language="en",
+        vad_filter=True,
+        condition_on_previous_text=False,
+        initial_prompt=(
+            "Technical software engineering interview in English and Hinglish "
+            "about Docker Compose, Django, React, REST APIs, Python, and databases."
+        ),
     )
     text = " ".join(segment.text.strip() for segment in segments).strip()
     return {"text": text, "language": info.language}
@@ -54,6 +61,7 @@ def transcribe_audio(audio_path):
 def evaluate_answer(question, transcript):
     prompt = f"""
 Evaluate this interview answer fairly. Do not infer personality or confidence.
+Note: The answer comes from speech-to-text and may contain minor transcription errors or Hinglish phrasing; evaluate the underlying technical intent.
 Question: {question.prompt}
 Topic: {question.topic}
 Answer: {transcript}
@@ -61,7 +69,7 @@ Answer: {transcript}
 Return JSON only:
 {{"relevance": 0, "technical_accuracy": 0, "clarity": 0,
 "strengths": ["..."], "improvements": ["..."], "feedback": "..."}}
-Scores must be whole numbers from 0 to 100. Judge only the answer.
+Scores must be whole numbers from 0 to 100. Always include at least one strength (if any relevant attempt was made), at least one improvement, and a concise feedback summary. Judge only the answer.
 """
     response = requests.post(
         f"{settings.OLLAMA_URL}/api/generate",

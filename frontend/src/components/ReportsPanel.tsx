@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authFetch } from '../lib/authFetch'
 
 type Report = {
     id: number
@@ -14,17 +15,16 @@ const api = 'http://127.0.0.1:8000/api/v1/interviews/reports/'
 export default function ReportsPanel({ summaryOnly = false }: {
     summaryOnly?: boolean
 }) {
-    const [reports, setReports] = useState<Report[]>([])
-    const [message, setMessage] = useState('Loading reports…')
     const token = localStorage.getItem('access')
+    const [reports, setReports] = useState<Report[]>([])
+    const [message, setMessage] = useState(
+        token ? 'Loading reports…' : 'Login karo, phir reports kholo.'
+    )
 
     useEffect(() => {
-        if (!token) {
-            setMessage('Login karo, phir reports kholo.')
-            return
-        }
+        if (!token) return
 
-        fetch(api, { headers: { Authorization: `Bearer ${token}` } })
+        authFetch(api)
             .then(async response => {
                 if (!response.ok) throw new Error(
                     response.status === 401 ? 'Login dobara karo.' : 'Reports load nahi hui.'
@@ -39,9 +39,7 @@ export default function ReportsPanel({ summaryOnly = false }: {
     async function download(id: number) {
         try {
             setMessage('PDF prepare ho rahi hai…')
-            const response = await fetch(`${api}${id}/pdf/`, {
-                headers: { Authorization: `Bearer ${token}` },
-            })
+            const response = await authFetch(`${api}${id}/pdf/`)
             if (!response.ok) throw new Error('PDF download fail hua.')
 
             const url = URL.createObjectURL(await response.blob())
