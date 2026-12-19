@@ -146,7 +146,7 @@ export function InterviewSetupPage() {
             const data = await response.json()
             if (!response.ok) throw new Error(data.detail || 'Interview creation failed.')
             setMessage(`Created ${data.questions.length} questions. Opening interview…`)
-            navigate('/interview/room')
+            navigate(`/interview/room?session=${data.id}`)
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Interview creation failed.')
         } finally {

@@ -2,8 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import DashboardPage from './pages/DashboardPage'
 import {
   HistoryPage, InterviewRoomPage, InterviewSetupPage, LoginPage,
-  RegisterPage, ReportsPage, ResumePage,
+  ReportsPage,
 } from './pages/CorePages'
+import { RegisterPage, ResumePage } from './pages/AccountPages'
 
 export default function App() {
   return <BrowserRouter><Routes>

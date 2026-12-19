@@ -38,7 +38,11 @@ export default function VoicePractice() {
                 if (!response.ok) throw new Error('Login expired. Log in again.')
                 const data: Session[] = await response.json()
                 setSessions(data)
-                if (data.length) setSessionId(String(data[0].id))
+                const requested = new URLSearchParams(window.location.search).get('session')
+                const chosen = data.find(s => String(s.id) === requested)
+                    || [...data].sort((a, b) => b.id - a.id)[0]
+
+                if (chosen) setSessionId(String(chosen.id))
                 else setMessage('No interview found. Create one from Interview setup.')
             })
             .catch(error => setMessage(error.message))
