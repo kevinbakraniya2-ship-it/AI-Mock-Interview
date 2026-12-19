@@ -19,7 +19,10 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python manage.py test --settings=config.test_settings
+      - name: Run Django tests
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key
+        run: python manage.py test --settings=config.test_settings
 
   frontend:
     runs-on: ubuntu-latest
