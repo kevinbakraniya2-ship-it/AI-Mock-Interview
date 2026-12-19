@@ -93,14 +93,15 @@ export function InterviewSetupPage() {
     const [resumeId, setResumeId] = useState('')
     const [role, setRole] = useState('Frontend Developer')
     const [loading, setLoading] = useState(false)
-    const [message, setMessage] = useState('Loading your resumes…')
+    const [message, setMessage] = useState(() =>
+        localStorage.getItem('access')
+            ? 'Loading your resumes…'
+            : 'Login required. Please log in again.'
+    )
 
     useEffect(() => {
         const token = localStorage.getItem('access')
-        if (!token) {
-            setMessage('Login required. Please log in again.')
-            return
-        }
+        if (!token) return
         fetch('http://127.0.0.1:8000/api/v1/resumes/', {
             headers: { Authorization: `Bearer ${token}` },
         })

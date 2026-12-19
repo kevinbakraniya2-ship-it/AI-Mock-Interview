@@ -14,15 +14,14 @@ const api = 'http://127.0.0.1:8000/api/v1/interviews/reports/'
 export default function ReportsPanel({ summaryOnly = false }: {
     summaryOnly?: boolean
 }) {
-    const [reports, setReports] = useState<Report[]>([])
-    const [message, setMessage] = useState('Loading reports…')
     const token = localStorage.getItem('access')
+    const [reports, setReports] = useState<Report[]>([])
+    const [message, setMessage] = useState(
+        token ? 'Loading reports…' : 'Login karo, phir reports kholo.'
+    )
 
     useEffect(() => {
-        if (!token) {
-            setMessage('Login karo, phir reports kholo.')
-            return
-        }
+        if (!token) return
 
         fetch(api, { headers: { Authorization: `Bearer ${token}` } })
             .then(async response => {

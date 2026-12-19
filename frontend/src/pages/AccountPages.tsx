@@ -51,17 +51,14 @@ export function RegisterPage() {
 type Resume = { id: number; original_name: string; status: string }
 
 export function ResumePage() {
+    const token = localStorage.getItem('access')
     const [file, setFile] = useState<File | null>(null)
     const [resumes, setResumes] = useState<Resume[]>([])
-    const [message, setMessage] = useState('')
+    const [message, setMessage] = useState(token ? '' : 'Login karo.')
     const [busy, setBusy] = useState(false)
-    const token = localStorage.getItem('access')
 
     useEffect(() => {
-        if (!token) {
-            setMessage('Login karo.')
-            return
-        }
+        if (!token) return
         fetch(api + 'resumes/', {
             headers: { Authorization: `Bearer ${token}` },
         })
