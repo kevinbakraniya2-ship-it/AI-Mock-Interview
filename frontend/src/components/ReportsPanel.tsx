@@ -18,7 +18,7 @@ export default function ReportsPanel({ summaryOnly = false }: {
     const token = localStorage.getItem('access')
     const [reports, setReports] = useState<Report[]>([])
     const [message, setMessage] = useState(
-        token ? 'Loading reports…' : 'Login karo, phir reports kholo.'
+        token ? 'Loading reports…' : 'Please log in to view your reports.'
     )
 
     useEffect(() => {
@@ -27,20 +27,20 @@ export default function ReportsPanel({ summaryOnly = false }: {
         authFetch(api)
             .then(async response => {
                 if (!response.ok) throw new Error(
-                    response.status === 401 ? 'Login dobara karo.' : 'Reports load nahi hui.'
+                    response.status === 401 ? 'Session expired. Please log in again.' : 'Could not load reports.'
                 )
                 const data: Report[] = await response.json()
                 setReports(data)
-                setMessage(data.length ? '' : 'Abhi koi interview nahi hai.')
+                setMessage(data.length ? '' : 'No interviews completed yet.')
             })
             .catch(error => setMessage(error.message))
     }, [token])
 
     async function download(id: number) {
         try {
-            setMessage('PDF prepare ho rahi hai…')
+            setMessage('Preparing PDF…')
             const response = await authFetch(`${api}${id}/pdf/`)
-            if (!response.ok) throw new Error('PDF download fail hua.')
+            if (!response.ok) throw new Error('Failed to download PDF.')
 
             const url = URL.createObjectURL(await response.blob())
             const link = document.createElement('a')

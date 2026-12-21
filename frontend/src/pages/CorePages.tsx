@@ -3,22 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import CameraPractice from '../components/CameraPractice'
 import VoicePractice from '../components/VoicePractice'
 import ReportsPanel from '../components/ReportsPanel'
+import PrepwiseShell from '../components/PrepwiseShell'
 import { authFetch } from '../lib/authFetch'
 
-function Frame({ title, children }: { title: string; children: React.ReactNode }) {
+function Frame({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
     return (
-        <main className="min-h-screen bg-slate-50 p-6 text-slate-800">
-            <nav className="mx-auto mb-8 flex max-w-3xl flex-wrap gap-4 text-sm text-violet-700">
-                <Link to="/">Dashboard</Link><Link to="/login">Login</Link>
-                <Link to="/register">Register</Link><Link to="/resumes">Resume</Link>
-                <Link to="/interview/setup">Interview</Link><Link to="/history">History</Link>
-                <Link to="/reports">Report</Link>
-            </nav>
-            <section className="mx-auto max-w-3xl rounded-2xl border bg-white p-7 shadow-sm">
-                <h1 className="mb-2 text-2xl font-bold">{title}</h1>
-                {children}
-            </section>
-        </main>
+        <PrepwiseShell title={title} subtitle={subtitle}>
+            {children}
+        </PrepwiseShell>
     )
 }
 
@@ -64,6 +56,9 @@ export function LoginPage() {
             </button>
             <p role="status" className="mt-3 text-sm">{message}</p>
         </form>
+        <p className="mt-4 text-sm text-slate-500">
+            New user? <Link to="/register" className="font-medium text-violet-700 hover:underline">Create an account</Link>
+        </p>
     </Frame>
 }
 
@@ -92,6 +87,7 @@ export function ResumePage() {
 export function InterviewSetupPage() {
     const navigate = useNavigate()
     const [resumes, setResumes] = useState<{ id: number; original_name: string }[]>([])
+    const [pending, setPending] = useState<{ id: number; num: number; role: string; done: number; total: number }[]>([])
     const [resumeId, setResumeId] = useState('')
     const [role, setRole] = useState('Frontend Developer')
     const [loading, setLoading] = useState(false)
@@ -104,6 +100,22 @@ export function InterviewSetupPage() {
     useEffect(() => {
         const token = localStorage.getItem('access')
         if (!token) return
+        authFetch('http://127.0.0.1:8000/api/v1/interviews/')
+            .then(r => r.ok ? r.json() : [])
+            .then((list: { id: number; role: string; questions: { answered?: boolean }[] }[]) => {
+                const mapped = list
+                    .sort((a, b) => a.id - b.id)
+                    .map((s, idx) => ({
+                        id: s.id,
+                        num: idx + 1,
+                        role: s.role,
+                        done: s.questions.filter(q => q.answered).length,
+                        total: s.questions.length,
+                    }))
+                    .filter(s => s.done < s.total)
+                setPending(mapped.reverse())
+            })
+            .catch(() => {})
         authFetch('http://127.0.0.1:8000/api/v1/resumes/')
             .then(async response => {
                 const data = await response.json()
@@ -155,6 +167,32 @@ export function InterviewSetupPage() {
     }
 
     return <Frame title="Set up interview">
+        {pending.length > 0 && (
+            <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+                <p className="text-sm font-semibold text-amber-900">
+                    Pending Interviews ({pending.length})
+                </p>
+                <p className="mt-0.5 text-xs text-amber-700">
+                    You have incomplete interviews. Continue where you left off or generate a new one below.
+                </p>
+                <div className="mt-3 space-y-2">
+                    {pending.map(p => (
+                        <div key={p.id} className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-sm shadow-xs">
+                            <span>
+                                <strong>Interview #{p.num}</strong> · {p.role} ({p.done}/{p.total} answered, {p.total - p.done} left)
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => navigate(`/interview/room?session=${p.id}`)}
+                                className="rounded-md bg-violet-600 px-3 py-1 text-xs font-medium text-white"
+                            >
+                                Continue
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        )}
         <form onSubmit={start}>
             <label className="block text-sm">Completed resume
                 <select className={field} value={resumeId}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { authFetch } from '../lib/authFetch'
 
-type Question = { id: number; order: number; prompt: string }
+type Question = { id: number; order: number; prompt: string; answered?: boolean }
 type Session = { id: number; questions: Question[] }
 type Evaluation = {
     scores: {
@@ -26,22 +26,38 @@ export default function VoicePractice() {
     const [sessionId, setSessionId] = useState('')
     const [questionIndex, setQuestionIndex] = useState(0)
     const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
+    const [evaluating, setEvaluating] = useState(false)
 
     const selectedSession = sessions.find(s => String(s.id) === sessionId)
     const currentQuestion = selectedSession?.questions[questionIndex]
 
+    function selectSession(id: string, list: Session[]) {
+        setSessionId(id)
+        const s = list.find(item => String(item.id) === id)
+        const firstPending = s ? s.questions.findIndex(q => !q.answered) : -1
+        setQuestionIndex(firstPending >= 0 ? firstPending : 0)
+        setTranscript('')
+        setEvaluation(null)
+    }
+
     useEffect(() => {
         authFetch('http://127.0.0.1:8000/api/v1/interviews/')
             .then(async response => {
-                if (!response.ok) throw new Error('Login expired. Log in again.')
+                if (!response.ok) throw new Error('Session expired. Please log in again.')
                 const data: Session[] = await response.json()
-                setSessions(data)
+                const ordered = [...data].sort((a, b) => a.id - b.id)
+                setSessions(ordered)
                 const requested = new URLSearchParams(window.location.search).get('session')
-                const chosen = data.find(s => String(s.id) === requested)
-                    || [...data].sort((a, b) => b.id - a.id)[0]
+                const pending = [...ordered].reverse().find(s => s.questions.some(q => !q.answered))
+                const chosen = ordered.find(s => String(s.id) === requested) || pending || ordered[ordered.length - 1]
 
-                if (chosen) setSessionId(String(chosen.id))
-                else setMessage('No interview found. Create one from Interview setup.')
+                if (chosen) {
+                    setSessionId(String(chosen.id))
+                    const firstPending = chosen.questions.findIndex(q => !q.answered)
+                    setQuestionIndex(firstPending >= 0 ? firstPending : 0)
+                } else {
+                    setMessage('No interview found. Create one from Interview setup.')
+                }
             })
             .catch(error => setMessage(error.message))
     }, [])
@@ -78,7 +94,7 @@ export default function VoicePractice() {
 
                     setTranscript(data.text || '')
                     setEvaluation(null)
-                    setMessage('Transcript aa gaya. Evaluate karne se pehle use correct kar sakte ho.')
+                    setMessage('Transcript ready. You can edit any words before evaluating.')
                 } catch (error) {
                     setMessage(error instanceof Error ? error.message : 'Transcription failed.')
                 }
@@ -88,17 +104,18 @@ export default function VoicePractice() {
             setRecording(true)
             setMessage('Recording…')
         } catch {
-            setMessage('Microphone access allow karke dobara try karo.')
+            setMessage('Microphone access denied. Please allow microphone access and retry.')
         }
     }
 
     async function evaluateAnswer() {
         if (!sessionId || !currentQuestion || !transcript.trim()) {
-            setMessage('Pehle question select karo aur answer record karo.')
+            setMessage('Please select a question and record or enter your answer first.')
             return
         }
 
-        setMessage('Answer evaluate ho raha hai…')
+        setEvaluating(true)
+        setMessage('Evaluating your answer…')
         try {
             const response = await authFetch(
                 `http://127.0.0.1:8000/api/v1/interviews/${sessionId}/answers/`,
@@ -114,12 +131,18 @@ export default function VoicePractice() {
                 },
             )
             const data: Evaluation = await response.json()
-            if (!response.ok) throw new Error('Evaluation failed. Login ya server check karo.')
+            if (!response.ok) throw new Error('Evaluation failed. Please check your login or server.')
 
             setEvaluation(data)
-            setMessage('Answer evaluate aur save ho gaya.')
+            setSessions(prev => prev.map(s => String(s.id) !== sessionId ? s : {
+                ...s,
+                questions: s.questions.map(q => q.id === currentQuestion.id ? { ...q, answered: true } : q),
+            }))
+            setMessage('Answer evaluated and saved.')
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Evaluation failed.')
+        } finally {
+            setEvaluating(false)
         }
     }
 
@@ -135,22 +158,28 @@ export default function VoicePractice() {
 
         <label className="block text-sm">Interview
             <select className="mt-1 w-full rounded border p-2" value={sessionId}
-                onChange={event => {
-                    setSessionId(event.target.value)
-                    setQuestionIndex(0)
-                    setTranscript('')
-                    setEvaluation(null)
-                }}>
+                onChange={event => selectSession(event.target.value, sessions)}>
                 <option value="">Choose interview</option>
-                {sessions.map(session =>
-                    <option key={session.id} value={session.id}>Interview #{session.id}</option>)}
+                {sessions.map((session, idx) => {
+                    const done = session.questions.filter(q => q.answered).length
+                    return (
+                        <option key={session.id} value={session.id}>
+                            Interview #{idx + 1} · {done}/{session.questions.length} answered
+                        </option>
+                    )
+                })}
             </select>
         </label>
 
         {currentQuestion && <div className="rounded-lg border p-4">
-            <p className="text-xs text-slate-500">
-                Question {questionIndex + 1} of {selectedSession?.questions.length}
-            </p>
+            <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>Question {questionIndex + 1} of {selectedSession?.questions.length}</span>
+                {currentQuestion.answered && (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+                        ✓ Completed
+                    </span>
+                )}
+            </div>
             <p className="mt-2 font-medium">{currentQuestion.prompt}</p>
         </div>}
 
@@ -174,9 +203,9 @@ export default function VoicePractice() {
                     rows={4} value={transcript}
                     onChange={event => setTranscript(event.target.value)} />
             </label>
-            <button onClick={evaluateAnswer}
-                className="rounded-lg bg-violet-600 px-4 py-2 text-white">
-                Evaluate answer
+            <button onClick={evaluateAnswer} disabled={evaluating}
+                className="rounded-lg bg-violet-600 px-4 py-2 text-white disabled:opacity-50">
+                {evaluating ? 'Evaluating…' : 'Evaluate answer'}
             </button>
         </>}
 

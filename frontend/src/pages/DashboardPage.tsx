@@ -1,6 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import '../App.css'
-import ReportsPanel from '../components/ReportsPanel'
+import NotificationBell from '../components/NotificationBell'
+import { authFetch, fetchMe, getDisplayName, getInitials, type UserProfile } from '../lib/authFetch'
+
 
 type IconName = 'grid' | 'spark' | 'file' | 'chart' | 'clock' | 'settings' | 'bell' | 'search' | 'arrow' | 'upload' | 'play' | 'briefcase' | 'check' | 'close'
 
@@ -31,11 +34,59 @@ const navigation: { label: string; icon: IconName }[] = [
 ]
 
 function App() {
+  const navigate = useNavigate()
+  const isLoggedIn = Boolean(localStorage.getItem('access'))
+
+  function goProtected(path: string) {
+    navigate(localStorage.getItem('access') ? path : '/login')
+  }
+
+  function handleAuth() {
+    if (isLoggedIn) {
+      localStorage.removeItem('access')
+      localStorage.removeItem('refresh')
+      navigate('/login')
+    } else {
+      navigate('/login')
+    }
+  }
   const [active, setActive] = useState('Overview')
-  const [showSetup, setShowSetup] = useState(false)
-  const [role, setRole] = useState('Frontend Developer')
-  const [resumeName, setResumeName] = useState('')
-  const fileInput = useRef<HTMLInputElement>(null)
+  const [user, setUser] = useState<UserProfile | null>(null)
+  const [stats, setStats] = useState<{
+    interviews: number
+    latestRole: string
+    avgScore: string | null
+    resumes: number
+    latestResume: string
+  }>({ interviews: 0, latestRole: '', avgScore: null, resumes: 0, latestResume: '' })
+
+  useEffect(() => {
+    if (!localStorage.getItem('access')) return
+    fetchMe().then(setUser)
+    Promise.all([
+      authFetch('http://127.0.0.1:8000/api/v1/interviews/reports/').then(r => r.ok ? r.json() : []),
+      authFetch('http://127.0.0.1:8000/api/v1/resumes/').then(r => r.ok ? r.json() : []),
+    ]).then(([reports, resumes]) => {
+      const scored = reports.filter((r: { average_score: number | null }) => r.average_score !== null)
+      const avg = scored.length
+        ? (scored.reduce((s: number, r: { average_score: number }) => s + r.average_score, 0) / scored.length).toFixed(1)
+        : null
+      setStats({
+        interviews: reports.length,
+        latestRole: reports[0]?.role || '',
+        avgScore: avg,
+        resumes: resumes.length,
+        latestResume: resumes[0]?.original_name || '',
+      })
+    }).catch(() => {})
+  }, [])
+  const routes: Record<string, string> = {
+    'Overview': '/',
+    'Practice interview': '/interview/setup',
+    'My resumes': '/resumes',
+    'Performance': '/reports',
+    'Interview history': '/history',
+  }
 
   return (
     <div className="app-shell">
@@ -45,39 +96,35 @@ function App() {
         </a>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="side-nav" aria-label="Main navigation">
-          {navigation.map((item) => <button key={item.label} className={`nav-link ${active === item.label ? 'selected' : ''}`} onClick={() => item.label === 'Practice interview' ? setShowSetup(true) : setActive(item.label)}><Icon name={item.icon} /><span>{item.label}</span>{item.label === 'Practice interview' && <span className="nav-plus">+</span>}</button>)}
+          {navigation.map((item) => <button key={item.label} className={`nav-link ${active === item.label ? 'selected' : ''}`} onClick={() => item.label === 'Overview' ? setActive('Overview') : goProtected(routes[item.label])}><Icon name={item.icon} /><span>{item.label}</span>{item.label === 'Practice interview' && <span className="nav-plus">+</span>}</button>)}
         </nav>
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon">?</div><strong>Need a hand?</strong><p>Explore tips to get the most out of your practice.</p><button onClick={() => setActive('Help center')}>Visit help center <Icon name="arrow" size={14} /></button></div>
-          <button className={`nav-link ${active === 'Settings' ? 'selected' : ''}`} onClick={() => setActive('Settings')}><Icon name="settings" /><span>Settings</span></button>
-          <div className="profile-row"><div className="avatar">JD</div><div className="profile-copy"><strong>Jordan Davis</strong><span>Free plan</span></div><button className="more-button" aria-label="Profile options">···</button></div>
+          <div className="help-card"><div className="help-icon">?</div><strong>Need a hand?</strong><p>Explore how Prepwise works and how to get started.</p><button onClick={() => navigate('/about')}>About &amp; Help <Icon name="arrow" size={14} /></button></div>
+          <div className="profile-row" onClick={handleAuth} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') handleAuth() }}><div className="avatar">{isLoggedIn ? getInitials(user) : 'IN'}</div><div className="profile-copy"><strong>{isLoggedIn ? getDisplayName(user) : 'Guest'}</strong><span>{isLoggedIn ? 'Logout' : 'Login'}</span></div><button className="more-button" type="button" aria-label="Account action">→</button></div>
         </div>
       </aside>
 
       <main className="main-area">
-        <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{active}</strong></div><div className="top-actions"><button className="search-button" aria-label="Search"><Icon name="search" size={17} /><span>Search</span><kbd>⌘ K</kbd></button><button className="icon-button" aria-label="Notifications"><Icon name="bell" size={19} /><i /></button><div className="avatar top-avatar">JD</div></div></header>
+        <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>{active}</strong></div><div className="top-actions"><button className="search-button" onClick={() => goProtected('/history')} aria-label="Search"><Icon name="search" size={17} /><span>History</span><kbd>⌘ K</kbd></button><NotificationBell icon={<Icon name="bell" size={19} />} /><button className="avatar top-avatar" onClick={handleAuth} title={isLoggedIn ? `${getDisplayName(user)} (Logout)` : 'Login'}>{isLoggedIn ? getInitials(user) : 'IN'}</button></div></header>
 
         <div className="page-content">
-          <ReportsPanel summaryOnly />
-          <section className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> YOUR INTERVIEW WORKSPACE</div><h1>{active === 'Overview' ? <>Ready to take the <span>next step?</span></> : active}</h1><p className="welcome-sub">Build interview skills one thoughtful practice at a time.</p></div><button className="primary-button" onClick={() => window.location.assign('/interview/setup')}><Icon name="play" size={16} /> Start a practice</button></section>
+          <section className="welcome-row"><div><div className="eyebrow"><span className="live-dot" /> YOUR INTERVIEW WORKSPACE</div><h1>{active === 'Overview' ? <>Ready to take the <span>next step?</span></> : active}</h1><p className="welcome-sub">Build interview skills one thoughtful practice at a time.</p></div></section>
 
-          <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><Icon name="spark" size={14} /> A LITTLE PRACTICE GOES A LONG WAY</div><h2>Show up as your<br />best professional self.</h2><p>Practice real interview questions, get thoughtful feedback, and feel more prepared for the opportunities ahead.</p><button className="hero-button" onClick={() => window.location.assign('/interview/setup')}>Set up an interview <Icon name="arrow" size={16} /></button><div className="hero-note"><span className="note-check"><Icon name="check" size={12} /></span> Private practice, at your own pace</div></div>
+          <section className="hero-card"><div className="hero-copy"><div className="hero-tag"><Icon name="spark" size={14} /> A LITTLE PRACTICE GOES A LONG WAY</div><h2>Show up as your<br />best professional self.</h2><p>Practice real interview questions, get thoughtful feedback, and feel more prepared for the opportunities ahead.</p><button className="hero-button" onClick={() => goProtected('/interview/setup')}>Set up an interview <Icon name="arrow" size={16} /></button><div className="hero-note"><span className="note-check"><Icon name="check" size={12} /></span> Private practice, at your own pace</div></div>
             <div className="hero-visual" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="visual-spark spark-a">✳</div><div className="visual-spark spark-b">✦</div><div className="visual-spark spark-c">✧</div><div className="visual-card"><div className="visual-top"><span className="visual-dot" /><span>YOUR NEXT OPPORTUNITY</span><span>↗</span></div><div className="visual-role"><div className="role-icon"><Icon name="briefcase" size={21} /></div><div><strong>Frontend Developer</strong><span>Interview practice</span></div></div><div className="visual-progress"><div><span>READY WHEN YOU ARE</span><b>01 <i>/ 05</i></b></div><div className="progress-track"><span /></div></div><div className="visual-bottom"><span>Thoughtful practice</span><span className="bottom-stars">✦ ✦ ✦</span></div></div><div className="floating-pill"><span>✦</span> One question at a time</div></div>
           </section>
 
-          <section className="section-heading"><div><h3>Your progress</h3><p>A snapshot of your interview practice</p></div><button className="text-button" onClick={() => window.location.assign('/reports')}>View insights <Icon name="arrow" size={15} /></button></section>
+          <section className="section-heading"><div><h3>Your progress</h3><p>A snapshot of your interview practice</p></div><button className="text-button" onClick={() => goProtected('/reports')}>View insights <Icon name="arrow" size={15} /></button></section>
           <section className="stats-grid" aria-label="Practice overview">
-            <article className="stat-card"><div className="stat-top"><span className="stat-icon lilac"><Icon name="spark" size={17} /></span><span className="stat-caption">PRACTICE</span></div><div className="stat-value">Get started</div><div className="stat-foot">Your first session is one click away</div><div className="stat-decoration deco-lilac" /></article>
-            <article className="stat-card"><div className="stat-top"><span className="stat-icon mint"><Icon name="chart" size={17} /></span><span className="stat-caption">GROWTH</span></div><div className="stat-value">Track your progress</div><div className="stat-foot">Your insights build with each practice</div><div className="stat-decoration deco-mint" /></article>
-            <article className="stat-card"><div className="stat-top"><span className="stat-icon peach"><Icon name="file" size={17} /></span><span className="stat-caption">YOUR PROFILE</span></div><div className="stat-value">Add your resume</div><div className="stat-foot">Get questions tailored to your experience</div><button className="mini-link" onClick={() => window.location.assign('/resumes')}>Upload resume <Icon name="arrow" size={13} /></button></article>
+            <article className="stat-card" onClick={() => goProtected('/history')} style={{ cursor: 'pointer' }}><div className="stat-top"><span className="stat-icon lilac"><Icon name="spark" size={17} /></span><span className="stat-caption">PRACTICE</span></div><div className="stat-value">{isLoggedIn && stats.interviews ? `${stats.interviews} interviews` : 'Get started'}</div><div className="stat-foot">{isLoggedIn && stats.latestRole ? `Latest: ${stats.latestRole}` : 'Your first session is one click away'}</div><div className="stat-decoration deco-lilac" /></article>
+            <article className="stat-card" onClick={() => goProtected('/reports')} style={{ cursor: 'pointer' }}><div className="stat-top"><span className="stat-icon mint"><Icon name="chart" size={17} /></span><span className="stat-caption">GROWTH</span></div><div className="stat-value">{isLoggedIn && stats.avgScore ? `${stats.avgScore}/100 avg` : 'Track your progress'}</div><div className="stat-foot">{isLoggedIn && stats.avgScore ? 'Average across scored interviews' : 'Your insights build with each practice'}</div><div className="stat-decoration deco-mint" /></article>
+            <article className="stat-card"><div className="stat-top"><span className="stat-icon peach"><Icon name="file" size={17} /></span><span className="stat-caption">YOUR PROFILE</span></div><div className="stat-value">{isLoggedIn && stats.resumes ? `${stats.resumes} resumes` : 'Add your resume'}</div><div className="stat-foot">{isLoggedIn && stats.latestResume ? stats.latestResume : 'Get questions tailored to your experience'}</div><button className="mini-link" onClick={() => goProtected('/resumes')}>Upload resume <Icon name="arrow" size={13} /></button></article>
           </section>
 
-          <section className="bottom-grid"><article className="next-card"><div className="next-icon"><Icon name="spark" size={19} /></div><div className="next-copy"><span className="eyebrow">YOUR NEXT STEP</span><h3>Make practice your superpower.</h3><p>Choose a role and start with a guided practice session made for you.</p><button onClick={() => setShowSetup(true)}>Choose a role <Icon name="arrow" size={14} /></button></div><div className="next-decoration">✳</div></article><article className="tip-card"><div className="tip-heading"><span className="tip-bulb">✧</span><span className="eyebrow">A QUICK TIP</span></div><h3>Take a moment to think.</h3><p>A short pause before answering can help you organize your thoughts. There's no need to rush.</p><div className="tip-footer"><span>INTERVIEW WISDOM</span><span>✦ &nbsp; 01</span></div></article></section>
+          <section className="bottom-grid"><article className="next-card"><div className="next-icon"><Icon name="spark" size={19} /></div><div className="next-copy"><span className="eyebrow">YOUR NEXT STEP</span><h3>Make practice your superpower.</h3><p>Choose a role and start with a guided practice session made for you.</p><button onClick={() => goProtected('/interview/setup')}>Choose a role <Icon name="arrow" size={14} /></button></div><div className="next-decoration">✳</div></article><article className="tip-card"><div className="tip-heading"><span className="tip-bulb">✧</span><span className="eyebrow">A QUICK TIP</span></div><h3>Take a moment to think.</h3><p>A short pause before answering can help you organize your thoughts. There's no need to rush.</p><div className="tip-footer"><span>INTERVIEW WISDOM</span><span>✦ &nbsp; 01</span></div></article></section>
           <footer className="page-footer"><span>Made for your next opportunity.</span><span>Practice at your pace <b>✦</b></span></footer>
         </div>
       </main>
-
-      {showSetup && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowSetup(false) }}><section className="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title"><button className="modal-close" onClick={() => setShowSetup(false)} aria-label="Close"><Icon name="close" /></button><div className="modal-icon"><Icon name="spark" size={20} /></div><div className="eyebrow">YOUR NEXT PRACTICE</div><h2 id="setup-title">Let's make it yours.</h2><p className="modal-sub">Choose a role to shape your practice session.</p><label className="field-label" htmlFor="role-select">JOB ROLE</label><div className="select-wrap"><Icon name="briefcase" size={17} /><select id="role-select" value={role} onChange={(event) => setRole(event.target.value)}><option>Frontend Developer</option><option>Backend Developer</option><option>Data Analyst</option><option>Product Designer</option><option>Product Manager</option><option>Other</option></select></div><label className="field-label resume-label">RESUME <span>OPTIONAL</span></label><button className="upload-box" onClick={() => fileInput.current?.click()}><span className="upload-icon"><Icon name="upload" size={18} /></span><span><strong>{resumeName || 'Choose a PDF resume'}</strong><small>{resumeName ? 'Selected on this device' : 'Optional · PDF format'}</small></span><span className="browse-link">Browse</span></button><input ref={fileInput} className="visually-hidden" type="file" accept="application/pdf,.pdf" onChange={(event) => setResumeName(event.target.files?.[0]?.name ?? '')} /><div className="privacy-note"><Icon name="check" size={14} /> Your resume stays yours. You choose what to share.</div><button className="primary-button modal-submit" onClick={() => setShowSetup(false)}>Continue <Icon name="arrow" size={16} /></button><p className="modal-footnote">Interview practice will be available once setup is connected.</p></section></div>}
     </div>
   )
 }

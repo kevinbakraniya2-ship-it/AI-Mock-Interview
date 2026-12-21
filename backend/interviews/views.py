@@ -27,7 +27,11 @@ class InterviewSessionListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        sessions = InterviewSession.objects.filter(user=request.user).prefetch_related("questions")
+        sessions = (
+            InterviewSession.objects.filter(user=request.user)
+            .prefetch_related("questions__answer")
+            .order_by("id")
+        )
         return Response(SessionSerializer(sessions, many=True).data)
 
     def post(self, request):
