@@ -71,7 +71,7 @@ class ReportPdfView(APIView):
 
         average = report["average_score"]
         story = [
-            paragraph("Prepwise Interview Report", "Title"),
+            paragraph("Verzel Interview Report", "Title"),
             paragraph(f"Role: {report['role']}"),
             paragraph(f"Date: {session.created_at:%Y-%m-%d}"),
             paragraph(f"Answered: {report['answered_count']}/{report['question_count']}"),

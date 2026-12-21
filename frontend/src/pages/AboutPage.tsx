@@ -4,14 +4,14 @@ import PrepwiseShell from '../components/PrepwiseShell'
 export default function AboutPage() {
     return (
         <PrepwiseShell
-            title="About Prepwise & Help Guide"
+            title="About Verzel & Help Guide"
             subtitle="Everything you need to know about how this AI Mock Interview platform works."
         >
             <div className="space-y-6 text-sm leading-relaxed text-slate-700">
                 <section>
-                    <h2 className="text-base font-semibold text-slate-900">What is Prepwise?</h2>
+                    <h2 className="text-base font-semibold text-slate-900">What is Verzel?</h2>
                     <p className="mt-1">
-                        Prepwise is a private, local-first AI Mock Interview &amp; Confidence Analyzer designed to help students
+                        Verzel is a private, local-first AI Mock Interview &amp; Confidence Analyzer designed to help students
                         and job seekers practice real technical interviews at their own pace without external data sharing.
                     </p>
                 </section>
