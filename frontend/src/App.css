@@ -5,3 +5,38 @@
 @media(max-width:1050px){.sidebar{width:216px}.main-area{margin-left:216px}.topbar{padding:0 28px}.page-content{padding:32px 28px 20px}.hero-card{padding:27px 27px;grid-template-columns:1fr .88fr}.hero-copy h2{font-size:23px}.hero-visual{transform:scale(.92)}}
 @media(max-width:760px){.sidebar{width:62px;padding:19px 9px 12px;align-items:center}.brand{margin:0 0 35px;gap:0}.brand>span:last-child,.workspace-label,.nav-link span,.help-card,.profile-copy,.more-button{display:none}.side-nav{width:100%}.nav-link{justify-content:center;padding:0;width:43px;margin:0 auto}.sidebar-bottom{width:100%;display:flex;flex-direction:column;align-items:center}.profile-row{padding-top:13px}.main-area{margin-left:62px}.topbar{height:58px;padding:0 17px}.top-actions{gap:10px}.search-button{width:34px;justify-content:center;padding:0;border:0}.search-button span,.search-button kbd{display:none}.top-avatar{display:none}.page-content{padding:28px 18px 18px}.welcome-row{align-items:flex-start;gap:14px;flex-direction:column}.welcome-row h1{font-size:27px}.welcome-row>.primary-button{align-self:flex-start}.hero-card{grid-template-columns:1fr;padding:23px 22px 15px}.hero-visual{min-height:200px;margin-top:6px}.visual-card{width:min(300px,88%)}.floating-pill{right:0;bottom:8px}.stats-grid{grid-template-columns:1fr}.stat-card{height:112px}.bottom-grid{grid-template-columns:1fr}.tip-card{min-height:140px}.section-heading{margin-top:23px}.page-footer{gap:10px;font-size:8px}}
 @media(max-width:390px){.page-content{padding-inline:13px}.hero-copy h2{font-size:22px}.hero-card{padding-inline:18px}.section-heading h3{font-size:13px}.text-button{font-size:9px}.setup-modal{padding:24px 20px 19px}}
+
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0px) rotate(-1.6deg); }
+  50% { transform: translateY(-8px) rotate(-0.8deg); }
+}
+
+@keyframes pillFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.visual-card {
+  animation: heroFloat 5s ease-in-out infinite;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  cursor: pointer;
+}
+
+.floating-pill {
+  animation: pillFloat 4.2s ease-in-out infinite;
+  transition: transform .25s ease, border-color .25s ease;
+}
+
+.hero-visual:hover .visual-card {
+  animation-play-state: paused;
+  transform: translateY(-8px) rotate(0deg) scale(1.02);
+  box-shadow: 0 22px 45px rgba(17, 14, 38, 0.42);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.hero-visual:hover .floating-pill {
+  animation-play-state: paused;
+  transform: translateY(-4px) scale(1.04);
+  border-color: rgba(212, 202, 250, 0.55);
+}

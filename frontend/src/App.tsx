@@ -5,6 +5,7 @@ import {
   ReportsPage,
 } from './pages/CorePages'
 import { RegisterPage, ResumePage } from './pages/AccountPages'
+import AboutPage from './pages/AboutPage'
 
 export default function App() {
   return <BrowserRouter><Routes>
@@ -17,6 +18,7 @@ export default function App() {
     <Route path="/interview/room" element={<InterviewRoomPage />} />
     <Route path="/history" element={<HistoryPage />} />
     <Route path="/reports" element={<ReportsPage />} />
+    <Route path="/about" element={<AboutPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></BrowserRouter>
 }

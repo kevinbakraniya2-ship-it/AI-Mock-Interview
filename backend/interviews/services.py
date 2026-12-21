@@ -62,14 +62,19 @@ def evaluate_answer(question, transcript):
     prompt = f"""
 Evaluate this interview answer fairly. Do not infer personality or confidence.
 Note: The answer comes from speech-to-text and may contain minor transcription errors or Hinglish phrasing; evaluate the underlying technical intent.
+
 Question: {question.prompt}
 Topic: {question.topic}
 Answer: {transcript}
 
-Return JSON only:
-{{"relevance": 0, "technical_accuracy": 0, "clarity": 0,
-"strengths": ["..."], "improvements": ["..."], "feedback": "..."}}
-Scores must be whole numbers from 0 to 100. Always include at least one strength (if any relevant attempt was made), at least one improvement, and a concise feedback summary. Judge only the answer.
+Score each dimension as an integer from 0 to 100 based on actual answer quality (do not return 0 unless the answer is completely off-topic or empty).
+Return ONLY a valid JSON object with these exact keys and value types:
+- "relevance": integer (0 to 100)
+- "technical_accuracy": integer (0 to 100)
+- "clarity": integer (0 to 100)
+- "strengths": array of 1 to 3 specific strength strings
+- "improvements": array of 1 to 3 specific improvement strings
+- "feedback": concise 1 to 2 sentence feedback string
 """
     response = requests.post(
         f"{settings.OLLAMA_URL}/api/generate",

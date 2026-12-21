@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import PrepwiseShell from '../components/PrepwiseShell'
 import { authFetch } from '../lib/authFetch'
 
 const api = 'http://127.0.0.1:8000/api/v1/'
-const field = 'block mt-3 w-full rounded-lg border p-3'
-const button = 'mt-4 rounded-lg bg-violet-600 px-4 py-3 text-white disabled:opacity-50'
+const field = 'mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm'
+const button = 'mt-4 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50'
 
 export function RegisterPage() {
     const navigate = useNavigate()
@@ -33,9 +34,8 @@ export function RegisterPage() {
         }
     }
 
-    return <main className="mx-auto max-w-lg p-6">
-        <h1 className="text-2xl font-bold">Create account</h1>
-        <form onSubmit={register}>
+    return <PrepwiseShell title="Create account" subtitle="Set up your Prepwise account to start practicing.">
+        <form onSubmit={register} className="max-w-md space-y-3">
             <input className={field} placeholder="Name" required value={name}
                 onChange={e => setName(e.target.value)} />
             <input className={field} type="email" placeholder="Email" required value={email}
@@ -44,9 +44,11 @@ export function RegisterPage() {
                 onChange={e => setPassword(e.target.value)} />
             <button className={button} disabled={busy}>Create account</button>
         </form>
-        <p role="status">{message}</p>
-        <Link to="/login">Login</Link>
-    </main>
+        <p role="status" className="mt-3 text-sm text-slate-600">{message}</p>
+        <p className="mt-4 text-sm text-slate-500">
+            Already have an account? <Link to="/login" className="font-medium text-violet-700 hover:underline">Login</Link>
+        </p>
+    </PrepwiseShell>
 }
 
 type Resume = { id: number; original_name: string; status: string }
@@ -55,14 +57,14 @@ export function ResumePage() {
     const token = localStorage.getItem('access')
     const [file, setFile] = useState<File | null>(null)
     const [resumes, setResumes] = useState<Resume[]>([])
-    const [message, setMessage] = useState(token ? '' : 'Login karo.')
+    const [message, setMessage] = useState(token ? '' : 'Please log in to manage your resumes.')
     const [busy, setBusy] = useState(false)
 
     useEffect(() => {
         if (!token) return
         authFetch(api + 'resumes/')
             .then(async res => {
-                if (!res.ok) throw new Error('Resume list load nahi hui. Dobara login karo.')
+                if (!res.ok) throw new Error('Could not load resumes. Please log in again.')
                 setResumes(await res.json())
             })
             .catch(error => setMessage(error.message))
@@ -72,13 +74,13 @@ export function ResumePage() {
         e.preventDefault()
         if (!file || !token) return
         if (!file.name.toLowerCase().endsWith('.pdf') || file.size > 5 * 1024 * 1024) {
-            setMessage('PDF select karo, maximum 5 MB.')
+            setMessage('Please select a PDF file (max 5 MB).')
             return
         }
         const form = new FormData()
         form.append('file', file)
         setBusy(true)
-        setMessage('Resume upload aur AI analysis chal raha hai…')
+        setMessage('Uploading resume and running AI analysis…')
         try {
             const res = await authFetch(api + 'resumes/', {
                 method: 'POST',
@@ -96,18 +98,26 @@ export function ResumePage() {
         }
     }
 
-    return <main className="mx-auto max-w-lg p-6">
-        <h1 className="text-2xl font-bold">My resumes</h1>
-        {!token && <Link to="/login">Login</Link>}
-        <form onSubmit={upload}>
+    return <PrepwiseShell title="My resumes" subtitle="Upload a PDF resume for AI-tailored interview questions.">
+        {!token && <Link to="/login" className="text-sm font-medium text-violet-700 hover:underline">Login</Link>}
+        <form onSubmit={upload} className="max-w-md space-y-3">
             <input className={field} type="file" accept=".pdf,application/pdf"
                 onChange={e => setFile(e.target.files?.[0] || null)} />
             <button className={button} disabled={!file || !token || busy}>
                 {busy ? 'Analyzing…' : 'Upload and analyze'}
             </button>
         </form>
-        <p role="status">{message}</p>
-        {resumes.map(r => <p key={r.id}>{r.original_name} · {r.status}</p>)}
-        <Link to="/interview/setup">Set up interview</Link>
-    </main>
+        <p role="status" className="mt-3 text-sm text-slate-600">{message}</p>
+        <div className="mt-4 space-y-2">
+            {resumes.map(r => (
+                <div key={r.id} className="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-2.5 text-sm">
+                    <span className="font-medium text-slate-800">{r.original_name}</span>
+                    <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">{r.status}</span>
+                </div>
+            ))}
+        </div>
+        <Link to="/interview/setup" className="mt-5 inline-block text-sm font-medium text-violet-700 hover:underline">
+            Set up interview →
+        </Link>
+    </PrepwiseShell>
 }           

@@ -47,3 +47,30 @@ export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}
     retryHeaders.set('Authorization', `Bearer ${nextToken}`)
     return fetch(input, { ...init, headers: retryHeaders })
 }
+
+export type UserProfile = { id: number; email: string; first_name: string; last_name: string }
+
+export function getDisplayName(user: UserProfile | null): string {
+    if (!user) return 'Guest'
+    const full = `${user.first_name} ${user.last_name}`.trim()
+    return full || user.email.split('@')[0]
+}
+
+export function getInitials(user: UserProfile | null): string {
+    if (!user) return 'IN'
+    const parts = `${user.first_name} ${user.last_name}`.trim().split(/\s+/).filter(Boolean)
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
+    const base = parts[0] || user.email.split('@')[0] || 'U'
+    return base.slice(0, 2).toUpperCase()
+}
+
+export async function fetchMe(): Promise<UserProfile | null> {
+    if (!localStorage.getItem('access')) return null
+    try {
+        const res = await authFetch('http://127.0.0.1:8000/api/v1/auth/me/')
+        if (!res.ok) return null
+        return await res.json()
+    } catch {
+        return null
+    }
+}

@@ -13,9 +13,14 @@ class StartInterviewSerializer(serializers.Serializer):
 
 
 class QuestionSerializer(serializers.ModelSerializer):
+    answered = serializers.SerializerMethodField()
+
     class Meta:
         model = InterviewQuestion
-        fields = ("id", "order", "prompt", "topic")
+        fields = ("id", "order", "prompt", "topic", "answered")
+
+    def get_answered(self, obj):
+        return hasattr(obj, "answer")
 
 
 class SessionSerializer(serializers.ModelSerializer):

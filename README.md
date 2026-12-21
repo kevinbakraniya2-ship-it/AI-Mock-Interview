@@ -14,14 +14,14 @@ A full-stack, local AI interview practice platform that generates resume-tailore
 
 ## Key Features
 
-- **JWT Authentication:** Student registration and login API using JSON Web Tokens.
+- **JWT Authentication & Auto-Refresh:** Student registration, login, `/auth/me/` user profile initials, and automatic JWT refresh token handling.
 - **PDF Resume Upload & OCR Analysis:** Extracts text from uploaded PDF resumes (with OCR support) to ground interview questions in the candidate's real background.
-- **Tailored AI Question Generation:** Generates role-, difficulty-, and resume-specific interview questions via local **Ollama (Qwen 3)**.
+- **Tailored AI Question Generation & Resume Flow:** Generates role-, difficulty-, and resume-specific interview questions via local **Ollama (Qwen 3)**, with per-user session numbering and pending interview resume support.
 - **Multimodal Practice (Voice + Camera):**
-  - **Voice Recording & Local STT:** Transcribes spoken answers locally using **Faster-Whisper**.
+  - **Voice Recording & Local STT:** Transcribes spoken answers locally using **Faster-Whisper** with Hinglish/technical-term prompt tuning.
   - **Camera Confidence Indicators:** Tracks visual presence/engagement signals in the browser using **MediaPipe**.
-- **AI Answer Evaluation & Scoring:** Scores each answer across **relevance**, **technical accuracy**, **clarity**, and **overall** performance.
-- **Interview History, PDF Reports & Notifications:** Stores past sessions, exports downloadable PDF evaluation reports, and sends completion email notifications.
+- **AI Answer Evaluation & Scoring:** Scores each answer across **relevance**, **technical accuracy**, **clarity**, and **overall** performance with strengths, improvements, and concise feedback.
+- **Unified Prepwise UI, Notifications & PDF Reports:** Cohesive dashboard and workspace shell, interactive notification bell for pending/completed interviews, interview history, downloadable PDF reports, About & Help guide, and completion email notifications.
 
 ---
 
@@ -108,13 +108,13 @@ GitHub Actions automatically runs backend tests, ESLint, and the frontend produc
 ```text
 AI-Mock-Interview/
 ├── backend/
-│   ├── accounts/       # Custom user model, JWT auth APIs, and tests
+│   ├── accounts/       # Custom user model, JWT auth APIs, /auth/me/, and tests
 │   ├── resumes/        # PDF resume upload, parsing/OCR, and tests
 │   ├── interviews/     # Question gen, Whisper STT, AI scoring, PDF reports, emails
 │   ├── config/         # Django settings, test_settings, and URL routing
 │   └── manage.py
 ├── frontend/
-│   ├── src/            # React pages, CameraPractice (MediaPipe), VoicePractice
+│   ├── src/            # React pages, PrepwiseShell, NotificationBell, CameraPractice, VoicePractice
 │   └── package.json
 └── .github/workflows/
     └── ci.yml          # Automated backend tests + frontend lint & build
@@ -124,9 +124,10 @@ AI-Mock-Interview/
 
 ## Roadmap / Planned Improvements
 
-- Automatic JWT `refresh` token rotation in the frontend
-- Hinglish / Indian-accent friendly Whisper tuning (`initial_prompt`, `condition_on_previous_text=False`, optional `small` model)
-- Speech-to-text error tolerance in the answer evaluation prompt
+- Centralized `VITE_API_URL` environment configuration across all frontend API calls
+- Production security hardening (`DEBUG=False`, `SECURE_HSTS_SECONDS`, `SECURE_SSL_REDIRECT`, secure cookies, `.env`-driven `ALLOWED_HOSTS`)
+- Prompt injection delimiters for resume text and user transcripts, plus structured error logging in `TranscribeAudioView`
+- Offline-bundled MediaPipe WASM assets (removing CDN dependency)
 - Docker Compose setup for one-command backend, frontend, and PostgreSQL startup
 
 ---
