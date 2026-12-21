@@ -40,3 +40,28 @@
   transform: translateY(-4px) scale(1.04);
   border-color: rgba(212, 202, 250, 0.55);
 }
+
+@keyframes verzelGlow {
+  0%, 100% { box-shadow: 0 5px 14px rgba(113, 89, 220, 0.28); transform: translateY(0); }
+  50% { box-shadow: 0 8px 20px rgba(113, 89, 220, 0.48); transform: translateY(-1px); }
+}
+
+@keyframes verzelPulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.22); }
+}
+
+.verzel-logo {
+  background: linear-gradient(135deg, #6e56cf 0%, #8b74f0 100%);
+  animation: verzelGlow 3.2s ease-in-out infinite;
+  transition: transform .22s ease;
+}
+
+.verzel-core {
+  transform-origin: 12px 6.5px;
+  animation: verzelPulse 2.4s ease-in-out infinite;
+}
+
+.brand:hover .verzel-logo {
+  transform: scale(1.08) rotate(-4deg);
+}

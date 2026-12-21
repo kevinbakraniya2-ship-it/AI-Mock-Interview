@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import '../App.css'
 import NotificationBell from './NotificationBell'
+import VerzelLogo from './VerzelLogo'
 import { fetchMe, getDisplayName, getInitials, type UserProfile } from '../lib/authFetch'
 
 type NavItem = { label: string; path: string; protected?: boolean; plus?: boolean }
@@ -52,8 +53,8 @@ export default function PrepwiseShell({
         <div className="app-shell">
             <aside className="sidebar">
                 <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/') }}>
-                    <span className="brand-mark">✦</span>
-                    <span>prepwise<span className="brand-dot">.</span></span>
+                    <VerzelLogo />
+                    <span>Verzel<span className="brand-dot">.</span></span>
                 </a>
                 <div className="workspace-label">WORKSPACE</div>
                 <nav className="side-nav" aria-label="Main navigation">

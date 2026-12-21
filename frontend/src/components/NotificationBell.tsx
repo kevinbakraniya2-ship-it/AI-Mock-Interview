@@ -32,7 +32,7 @@ export default function NotificationBell({ icon }: { icon: React.ReactNode }) {
                 }).reverse().slice(0, 6)
                 setItems(mapped)
                 const sig = mapped.map(m => m.id).join(',')
-                setUnread(Boolean(sig) && localStorage.getItem('prepwise_notif_seen') !== sig)
+                setUnread(Boolean(sig) && localStorage.getItem('verzel_notif_seen') !== sig)
             })
             .catch(() => {})
     }, [])
@@ -41,7 +41,7 @@ export default function NotificationBell({ icon }: { icon: React.ReactNode }) {
         const next = !open
         setOpen(next)
         if (next && items.length) {
-            localStorage.setItem('prepwise_notif_seen', items.map(m => m.id).join(','))
+            localStorage.setItem('verzel_notif_seen', items.map(m => m.id).join(','))
             setUnread(false)
         }
     }

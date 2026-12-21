@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../App.css'
 import NotificationBell from '../components/NotificationBell'
+import VerzelLogo from '../components/VerzelLogo'
 import { API_BASE, authFetch, fetchMe, getDisplayName, getInitials, type UserProfile } from '../lib/authFetch'
 
 
@@ -91,15 +92,15 @@ function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#home" onClick={() => setActive('Overview')} aria-label="Prepwise home">
-          <span className="brand-mark"><Icon name="spark" size={20} /></span><span>prepwise<span className="brand-dot">.</span></span>
+        <a className="brand" href="#home" onClick={() => setActive('Overview')} aria-label="Verzel home">
+          <VerzelLogo /><span>Verzel<span className="brand-dot">.</span></span>
         </a>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="side-nav" aria-label="Main navigation">
           {navigation.map((item) => <button key={item.label} className={`nav-link ${active === item.label ? 'selected' : ''}`} onClick={() => item.label === 'Overview' ? setActive('Overview') : goProtected(routes[item.label])}><Icon name={item.icon} /><span>{item.label}</span>{item.label === 'Practice interview' && <span className="nav-plus">+</span>}</button>)}
         </nav>
         <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon">?</div><strong>Need a hand?</strong><p>Explore how Prepwise works and how to get started.</p><button onClick={() => navigate('/about')}>About &amp; Help <Icon name="arrow" size={14} /></button></div>
+          <div className="help-card"><div className="help-icon">?</div><strong>Need a hand?</strong><p>Explore how Verzel works and how to get started.</p><button onClick={() => navigate('/about')}>About &amp; Help <Icon name="arrow" size={14} /></button></div>
           <div className="profile-row" onClick={handleAuth} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') handleAuth() }}><div className="avatar">{isLoggedIn ? getInitials(user) : 'IN'}</div><div className="profile-copy"><strong>{isLoggedIn ? getDisplayName(user) : 'Guest'}</strong><span>{isLoggedIn ? 'Logout' : 'Login'}</span></div><button className="more-button" type="button" aria-label="Account action">→</button></div>
         </div>
       </aside>

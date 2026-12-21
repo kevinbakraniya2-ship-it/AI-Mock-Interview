@@ -34,7 +34,7 @@ export function RegisterPage() {
         }
     }
 
-    return <PrepwiseShell title="Create account" subtitle="Set up your Prepwise account to start practicing.">
+    return <PrepwiseShell title="Create account" subtitle="Set up your Verzel account to start practicing.">
         <form onSubmit={register} className="max-w-md space-y-3">
             <input className={field} placeholder="Name" required value={name}
                 onChange={e => setName(e.target.value)} />
