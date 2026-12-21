@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { authFetch } from '../lib/authFetch'
+import { API_BASE, authFetch } from '../lib/authFetch'
 
 type Notice = { id: string; title: string; detail: string; path: string; pending: boolean }
 
@@ -12,7 +12,7 @@ export default function NotificationBell({ icon }: { icon: React.ReactNode }) {
 
     useEffect(() => {
         if (!localStorage.getItem('access')) return
-        authFetch('http://127.0.0.1:8000/api/v1/interviews/reports/')
+        authFetch(`${API_BASE}/interviews/reports/`)
             .then(r => r.ok ? r.json() : [])
             .then((list: { id: number; role: string; answered_count: number; question_count: number; average_score: number | null }[]) => {
                 const ordered = [...list].sort((a, b) => a.id - b.id)

@@ -4,7 +4,7 @@ import CameraPractice from '../components/CameraPractice'
 import VoicePractice from '../components/VoicePractice'
 import ReportsPanel from '../components/ReportsPanel'
 import PrepwiseShell from '../components/PrepwiseShell'
-import { authFetch } from '../lib/authFetch'
+import { API_BASE, authFetch } from '../lib/authFetch'
 
 function Frame({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
     return (
@@ -26,7 +26,7 @@ export function LoginPage() {
         e.preventDefault()
         setMessage('Logging in…')
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/v1/auth/login/', {
+            const response = await fetch(`${API_BASE}/auth/login/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password }),
@@ -100,7 +100,7 @@ export function InterviewSetupPage() {
     useEffect(() => {
         const token = localStorage.getItem('access')
         if (!token) return
-        authFetch('http://127.0.0.1:8000/api/v1/interviews/')
+        authFetch(`${API_BASE}/interviews/`)
             .then(r => r.ok ? r.json() : [])
             .then((list: { id: number; role: string; questions: { answered?: boolean }[] }[]) => {
                 const mapped = list
@@ -116,7 +116,7 @@ export function InterviewSetupPage() {
                 setPending(mapped.reverse())
             })
             .catch(() => {})
-        authFetch('http://127.0.0.1:8000/api/v1/resumes/')
+        authFetch(`${API_BASE}/resumes/`)
             .then(async response => {
                 const data = await response.json()
                 if (!response.ok) throw new Error(response.status === 401
@@ -143,7 +143,7 @@ export function InterviewSetupPage() {
         setLoading(true)
         setMessage('Generating questions with Qwen… This can take a little while.')
         try {
-            const response = await authFetch('http://127.0.0.1:8000/api/v1/interviews/', {
+            const response = await authFetch(`${API_BASE}/interviews/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

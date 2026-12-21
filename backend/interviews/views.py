@@ -1,3 +1,6 @@
+import logging
+import os
+import tempfile
 import requests
 from django.db import transaction
 from rest_framework import status
@@ -17,6 +20,8 @@ from .models import InterviewAnswer
 from .serializers import AnswerSerializer
 from .services import evaluate_answer
 from .notifications import notify_completed
+
+logger = logging.getLogger(__name__)
 
 class AIUnavailable(APIException):
     status_code = 503
@@ -91,6 +96,7 @@ class TranscribeAudioView(APIView):
                 path = temp.name
             return Response(transcribe_audio(path))
         except Exception:
+            logger.exception("Whisper transcription failed")
             return Response({"detail": "Transcription failed. Check Whisper installation and retry."}, status=503)
         finally:
             if path and os.path.exists(path):
