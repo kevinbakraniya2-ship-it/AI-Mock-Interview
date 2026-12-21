@@ -1,4 +1,5 @@
-const REFRESH_URL = 'http://127.0.0.1:8000/api/v1/auth/refresh/'
+export const API_BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/$/, '')
+const REFRESH_URL = `${API_BASE}/auth/refresh/`
 
 let refreshPromise: Promise<string | null> | null = null
 
@@ -67,7 +68,7 @@ export function getInitials(user: UserProfile | null): string {
 export async function fetchMe(): Promise<UserProfile | null> {
     if (!localStorage.getItem('access')) return null
     try {
-        const res = await authFetch('http://127.0.0.1:8000/api/v1/auth/me/')
+        const res = await authFetch(`${API_BASE}/auth/me/`)
         if (!res.ok) return null
         return await res.json()
     } catch {

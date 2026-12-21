@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../App.css'
 import NotificationBell from '../components/NotificationBell'
-import { authFetch, fetchMe, getDisplayName, getInitials, type UserProfile } from '../lib/authFetch'
+import { API_BASE, authFetch, fetchMe, getDisplayName, getInitials, type UserProfile } from '../lib/authFetch'
 
 
 type IconName = 'grid' | 'spark' | 'file' | 'chart' | 'clock' | 'settings' | 'bell' | 'search' | 'arrow' | 'upload' | 'play' | 'briefcase' | 'check' | 'close'
@@ -64,8 +64,8 @@ function App() {
     if (!localStorage.getItem('access')) return
     fetchMe().then(setUser)
     Promise.all([
-      authFetch('http://127.0.0.1:8000/api/v1/interviews/reports/').then(r => r.ok ? r.json() : []),
-      authFetch('http://127.0.0.1:8000/api/v1/resumes/').then(r => r.ok ? r.json() : []),
+      authFetch(`${API_BASE}/interviews/reports/`).then(r => r.ok ? r.json() : []),
+      authFetch(`${API_BASE}/resumes/`).then(r => r.ok ? r.json() : []),
     ]).then(([reports, resumes]) => {
       const scored = reports.filter((r: { average_score: number | null }) => r.average_score !== null)
       const avg = scored.length

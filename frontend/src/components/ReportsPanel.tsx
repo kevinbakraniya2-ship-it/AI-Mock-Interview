@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { authFetch } from '../lib/authFetch'
+import { API_BASE, authFetch } from '../lib/authFetch'
 
 type Report = {
     id: number
@@ -10,7 +10,7 @@ type Report = {
     average_score: number | null
 }
 
-const api = 'http://127.0.0.1:8000/api/v1/interviews/reports/'
+const api = `${API_BASE}/interviews/reports/`
 
 export default function ReportsPanel({ summaryOnly = false }: {
     summaryOnly?: boolean

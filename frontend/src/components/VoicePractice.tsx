@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { authFetch } from '../lib/authFetch'
+import { API_BASE, authFetch } from '../lib/authFetch'
 
 type Question = { id: number; order: number; prompt: string; answered?: boolean }
 type Session = { id: number; questions: Question[] }
@@ -41,7 +41,7 @@ export default function VoicePractice() {
     }
 
     useEffect(() => {
-        authFetch('http://127.0.0.1:8000/api/v1/interviews/')
+        authFetch(`${API_BASE}/interviews/`)
             .then(async response => {
                 if (!response.ok) throw new Error('Session expired. Please log in again.')
                 const data: Session[] = await response.json()
@@ -85,7 +85,7 @@ export default function VoicePractice() {
                 form.append('audio', new Blob(chunks.current, { type: mime }), 'answer.webm')
 
                 try {
-                    const response = await authFetch('http://127.0.0.1:8000/api/v1/interviews/transcribe/', {
+                    const response = await authFetch(`${API_BASE}/interviews/transcribe/`, {
                         method: 'POST',
                         body: form,
                     })
@@ -118,7 +118,7 @@ export default function VoicePractice() {
         setMessage('Evaluating your answer…')
         try {
             const response = await authFetch(
-                `http://127.0.0.1:8000/api/v1/interviews/${sessionId}/answers/`,
+                `${API_BASE}/interviews/${sessionId}/answers/`,
                 {
                     method: 'POST',
                     headers: {

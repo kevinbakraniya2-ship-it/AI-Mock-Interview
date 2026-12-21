@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PrepwiseShell from '../components/PrepwiseShell'
-import { authFetch } from '../lib/authFetch'
+import { API_BASE, authFetch } from '../lib/authFetch'
 
-const api = 'http://127.0.0.1:8000/api/v1/'
+const api = `${API_BASE}/`
 const field = 'mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm'
 const button = 'mt-4 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50'
 
